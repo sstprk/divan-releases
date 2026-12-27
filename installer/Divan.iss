@@ -1,4 +1,4 @@
-#define Version "0.5.0"
+﻿#define Version "0.5.0"
 [Setup]
 AppId=Divan.Personal.Windows
 AppName=Divan
@@ -33,8 +33,9 @@ Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
 
 [Messages]
 ButtonInstall=&Kur ve aç
-WizardReady=Divan kullanıma hazır olmak üzere
+WizardReady=Divan kurulumu
 ReadyLabel1=Divan bu bilgisayara kurulacak ve tarayıcınızda açılacak.
+ReadyLabel2b=Başlamak için “Kur ve aç” düğmesine basın.
 ReadyLabel2a=Başlamak için “Kur ve aç” düğmesine basın.
 
 [Files]
