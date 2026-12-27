@@ -29,10 +29,20 @@ jobs:
           $file = (Get-ChildItem -Filter '*.zip').FullName
           if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $env:EXPECTED) { throw 'Digest mismatch' }
           Expand-Archive -LiteralPath $file -DestinationPath 'Turkce Test ğüş'
+          if ($env:TAG -ne 'v0.3.0') {
+            gh release download v0.3.0 -R $env:GITHUB_REPOSITORY -p '*.zip' -D old
+            if ($LASTEXITCODE) { throw 'Baseline not found' }
+            $baseline = (Get-ChildItem -Path old -Filter '*.zip').FullName
+            if ((Get-FileHash $baseline -Algorithm SHA256).Hash -ne '58cc34b29c650d65ae53417e324bcca22f5bd4e7d334cb0c951e58e4699804cd') { throw 'Baseline digest mismatch' }
+            Expand-Archive -LiteralPath $baseline -DestinationPath 'previous'
+          }
       - name: Run offline diagnostics and verify staged update with embedded runtime
         shell: pwsh
         run: |
           $env:DIVAN_TEST_ZIP = (Get-ChildItem -Filter '*.zip').FullName
+          if (Test-Path 'previous/Divan/program') {
+            $env:DIVAN_PREVIOUS = (Resolve-Path 'previous/Divan/program').Path
+          }
           Set-Location 'Turkce Test ğüş/Divan/program'
           & .\runtime\python.exe -B check.pyc
           if ($LASTEXITCODE) { throw 'Offline check failed' }
