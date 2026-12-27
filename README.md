@@ -1,17 +1,21 @@
 # Divan · Windows x64
 
-Tek kullanıcılı Türkçe hukuk çalışma alanı. Bu depo çalıştırılabilir pilot paketleri, doğrulama bilgilerini ve Windows paket denetimini barındırır.
+Türkçe hukuk çalışma alanı, deneme sürümü.
 
-[En yeni Windows sürümünü açın](https://github.com/sstprk/divan-releases/releases/latest). Divan sürüm numarasıyla başlayan Windows-x64.zip dosyasını indirip tamamen ayıklayın. GitHub’ın otomatik oluşturduğu kaynak arşivleri uygulamayı içermez.
+## [Divan’ı indir ve kur](https://github.com/sstprk/divan-releases/releases/download/v0.5.0/Divan-Kur.exe)
 
-1. Windows x64 üzerinde Kontrol.cmd ile paketi sınayın.
-2. Baslat.cmd ile açın. İsterseniz bu dosyaya masaüstü kısayolu oluşturun. Uygulamayı yerel, eşitlenmeyen ve yazılabilir bir klasörde tutun.
-3. Güncelleme için Ayarlar bölümünden denetimi başlatın. 0.3.1 ile birlikte açılışta denetimi isteğe bağlı etkinleştirebilirsiniz. Yeni sürüm varsa Güncelle ve yeniden aç düğmesini seçin.
+1. İndirilen **Divan-Kur.exe** dosyasına çift tıklayın.
+2. **Kur ve aç** düğmesine basın. Divan varsayılan tarayıcınızda açılır.
+3. İlk denemede **Örnek dosyayla dene** seçeneğini kullanın.
 
-Kişisel dosya ve dava stratejilerini arama alanına yazmayın. Yedek ve veritabanı uygulama düzeyinde şifrelenmez. İlk kullanımı sentetik belgelerle sınırlayın. Sonuçları resmî kaynağından kontrol edin. Bu pilot, Adalet Bakanlığı veya Yargıtay ürünü değildir.
+Sonraki kullanımlarda masaüstündeki terazi simgesine çift tıklayın veya Başlat menüsüne **Divan** yazın. Güncellemeler için **Ayarlar → Güncellemeleri denetle** yolunu kullanabilirsiniz.
 
-Paketin .sig dosyası Ed25519 imzasıdır. Windows Authenticode imzasının yerini tutmaz. OpenSSL 3 ile doğrulama örneği aşağıdadır.
+Denemede gerçek müvekkil bilgileri kullanmayın. Arşiv ve yedekler uygulama tarafından şifrelenmez. Sonuçları resmî kaynağından kontrol edin. Bu pilot, Adalet Bakanlığı veya Yargıtay ürünü değildir.
+
+Windows yayıncı imzası yoktur. Güvenlik engeliyle karşılaşırsanız Windows korumasını kapatmayın. [Diğer sürüm dosyaları ve teknik doğrulama bilgileri](https://github.com/sstprk/divan-releases/releases/latest) ayrıca sunulmaktadır. ZIP dosyası taşınabilir kullanım ve güncellemeler içindir. GitHub tarafından oluşturulan kaynak arşivlerinde uygulama bulunmaz.
+
+Kurulum dosyasının ayrı Ed25519 imzası OpenSSL 3 ile doğrulanabilir.
 
 ```sh
-openssl pkeyutl -verify -pubin -inkey divan-signing.pub -rawin -in Divan-0.3.1-Windows-x64.zip -sigfile Divan-0.3.1-Windows-x64.zip.sig
+openssl pkeyutl -verify -pubin -inkey divan-signing.pub -rawin -in Divan-Kur.exe -sigfile Divan-Kur.exe.sig
 ```
