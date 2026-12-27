@@ -1,0 +1,40 @@
+name: Windows package verification
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+        type: string
+      sha256:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 7
+    steps:
+      - name: Download designated pilot package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          EXPECTED: ${{ inputs.sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$' -or $env:EXPECTED -notmatch '^[a-fA-F0-9]{64}$') { throw 'Bad input' }
+          gh release download $env:TAG -R $env:GITHUB_REPOSITORY -p '*.zip' -p '*.sig'
+          if ($LASTEXITCODE) { throw 'Release not found' }
+          $file = (Get-ChildItem -Filter '*.zip').FullName
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $env:EXPECTED) { throw 'Digest mismatch' }
+          Expand-Archive -LiteralPath $file -DestinationPath 'Turkce Test ğüş'
+      - name: Run offline diagnostics and verify staged update with embedded runtime
+        shell: pwsh
+        run: |
+          $env:DIVAN_TEST_ZIP = (Get-ChildItem -Filter '*.zip').FullName
+          Set-Location 'Turkce Test ğüş/Divan/program'
+          & .\runtime\python.exe -B check.pyc
+          if ($LASTEXITCODE) { throw 'Offline check failed' }
+          & .\runtime\python.exe -B verify_bundle.pyc
+          if ($LASTEXITCODE) { throw 'Installation check failed' }
