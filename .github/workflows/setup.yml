@@ -1,0 +1,60 @@
+name: Build and test Divan installer
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the released application and build setup
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download v0.5.0 -R $env:GITHUB_REPOSITORY -p Divan-0.5.0-Windows-x64.zip
+          if ($LASTEXITCODE) { throw 'Download failed' }
+          $zip='Divan-0.5.0-Windows-x64.zip'
+          if ((Get-FileHash $zip).Hash -ne '754dc4caab4230be49316837feb2eee62e8d2f5560b876bc72af268e0a154df1') { throw 'Digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath payload
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp installer\Divan.iss
+          if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+      - name: Test installation and shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $app=Join-Path $env:LOCALAPPDATA Programs\Divan
+          $data=Join-Path $env:LOCALAPPDATA Divan
+          $desktop=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Divan.lnk'
+          $menu=Join-Path ([Environment]::GetFolderPath('Programs')) 'Divan.lnk'
+          New-Item -ItemType Directory -Path $data -Force | Out-Null
+          Set-Content "$data\sample.txt" 'sample'
+          $setup=Start-Process .\build\Divan-Kur.exe -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /LOG=install.log' -PassThru -Wait
+          if ($setup.ExitCode) { Get-Content install.log -Tail 25; throw 'Setup failed' }
+          if (!(Select-String -Path install.log -Pattern 'check.pyc' -Quiet)) { throw 'Missing check' }
+          $w=New-Object -ComObject WScript.Shell
+          foreach($link in $desktop,$menu){
+            if(!(Test-Path $link)){ throw "Missing $link" }
+            $s=$w.CreateShortcut($link)
+            if ($s.TargetPath -ne "$app\program\runtime\pythonw.exe" -or $s.Arguments -ne "-B `"$app\program\start.pyc`"" -or $s.IconLocation -notlike "$app\Divan.ico*") { throw "Bad link $link $($s.Arguments) $($s.IconLocation)" }
+            Write-Host "$link OK"
+          }
+          if (!(Test-Path "$app\program\start.pyc") -or !(Test-Path "$app\Divan.ico")) { throw 'Files missing' }
+          Push-Location "$app\program"
+          & .\runtime\python.exe -B check.pyc
+          if ($LASTEXITCODE) { throw 'Offline test failed' }
+          Pop-Location
+          $un=Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -PassThru -Wait
+          if ($un.ExitCode -or (Test-Path $desktop) -or (Test-Path $menu) -or !(Test-Path "$data\sample.txt")) { throw 'Uninstall failed' }
+          Write-Host 'Uninstall, data isolation and shortcut removal OK'
+          (Get-FileHash .\build\Divan-Kur.exe).Hash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Divan-Kur
+          path: build/Divan-Kur.exe
+          if-no-files-found: error
+          retention-days: 2
